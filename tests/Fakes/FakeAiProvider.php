@@ -4,8 +4,10 @@ namespace Tests\Fakes;
 
 use App\Data\AiConversationMessage;
 use App\Enums\AiProvider;
+use App\Services\Ai\AiProviderRegistry;
 use App\Services\Contracts\AiProviderInterface;
 use LogicException;
+use Mockery;
 use Throwable;
 
 class FakeAiProvider implements AiProviderInterface
@@ -35,6 +37,22 @@ class FakeAiProvider implements AiProviderInterface
     public function configured(): bool
     {
         return $this->isConfigured;
+    }
+
+    /**
+     * Makes the application use this fake instead of the real provider adapter.
+     */
+    public function bind(): self
+    {
+        $registry = Mockery::mock(AiProviderRegistry::class);
+        $registry->shouldReceive('resolve')
+            ->with($this->provider())
+            ->andReturn($this);
+        $registry->shouldReceive('all')->andReturn([$this]);
+
+        app()->instance(AiProviderRegistry::class, $registry);
+
+        return $this;
     }
 
     public function respondWith(string $response): self

@@ -116,8 +116,30 @@ test('invalid fake responses use local fallback and are not remembered', functio
     Http::assertNothingSent();
 })->with([
     'malformed JSON' => [AiRecommendationFixture::malformedResponse()],
-    'unexpected field' => [AiRecommendationFixture::responseWithExtraField()],
+    'missing product list' => ['{"message":"Немає списку товарів."}'],
 ]);
+
+// Previously an extra field caused the local fallback. Real models sometimes
+// add fields, so the parser now ignores them; they never reach the user.
+test('extra fields from fake provider are ignored and not returned to the user', function () {
+    $user = User::factory()->create();
+    ['menu' => $menu] = AiRecommendationFixture::catalog();
+
+    $provider = (new FakeAiProvider)->respondWith(AiRecommendationFixture::responseWithExtraField());
+    bindFakeAiProvider($provider);
+
+    $this->actingAs($user)
+        ->postJson(route('menu.ai.recommendations', $menu), [
+            'provider' => 'gemini',
+            'question' => 'Порадь щось',
+        ])
+        ->assertOk()
+        ->assertJsonPath('fallback', false)
+        ->assertJsonPath('answer', 'Відповідь із зайвим полем.')
+        ->assertDontSee('internal-data');
+
+    Http::assertNothingSent();
+});
 
 test('temporary fake provider failure uses a safe local fallback', function () {
     $user = User::factory()->create();

@@ -174,6 +174,33 @@ test('Gemini adapter sends a grounded request and reads generated text', functio
     });
 });
 
+test('Gemini adapter joins answer parts without inserting line breaks', function () {
+    configureAiTestProvider('gemini');
+
+    Http::fake([
+        'generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [[
+                'content' => ['parts' => [
+                    ['text' => '{"message":"Рекомендую стра'],
+                    ['text' => 'ву з меню.","product_ids":[]}'],
+                ]],
+            ]],
+        ]),
+    ]);
+
+    $user = User::factory()->create();
+    ['menu' => $menu] = createAiAssistantCatalog();
+
+    $this->actingAs($user)
+        ->postJson(route('menu.ai.recommendations', $menu), [
+            'provider' => 'gemini',
+            'question' => 'Порадь страву',
+        ])
+        ->assertOk()
+        ->assertJsonPath('fallback', false)
+        ->assertJsonPath('answer', 'Рекомендую страву з меню.');
+});
+
 test('AI response contains only verified product cards from the selected restaurant', function () {
     configureAiTestProvider('gemini');
 

@@ -12,6 +12,12 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <!-- Real network calls to a language model. Run them explicitly with the group option, see GeminiRealLlmTest.php -->
+            <group>real-llm</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

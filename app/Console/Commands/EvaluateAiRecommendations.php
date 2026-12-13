@@ -12,7 +12,7 @@ class EvaluateAiRecommendations extends Command
 {
     protected $signature = 'ai:evaluate
         {--provider= : Optional live provider: gemini, openai or claude}
-        {--allow-network : Explicitly allow paid external AI requests}';
+        {--allow-network : Explicitly allow real network requests to the AI provider (they count towards the provider quota)}';
 
     protected $description = 'Compare the deterministic baseline with optional live AI recommendations';
 
@@ -40,7 +40,7 @@ class EvaluateAiRecommendations extends Command
         }
 
         if ($provider !== null && ! $this->option('allow-network')) {
-            $this->error('Live AI-виклики заблоковано. Додайте --allow-network, якщо усвідомлюєте можливу вартість.');
+            $this->error('Live AI-виклики заблоковано. Додайте --allow-network, щоб надіслати запити до реальної моделі (вони рахуються в ліміт провайдера).');
 
             return self::FAILURE;
         }

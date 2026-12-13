@@ -66,12 +66,7 @@ class GeminiProvider implements AiProviderInterface
                         'parts' => [['text' => $systemPrompt]],
                     ],
                     'contents' => $contents,
-                    'generationConfig' => [
-                        'maxOutputTokens' => 1000,
-                        'temperature' => 0.2,
-                        'responseMimeType' => 'application/json',
-                        'responseJsonSchema' => AiRecommendationSchema::definition(),
-                    ],
+                    'generationConfig' => $this->generationConfig(),
                 ])
                 ->throw();
         } catch (RequestException $exception) {
@@ -116,15 +111,33 @@ class GeminiProvider implements AiProviderInterface
             );
         }
 
+        // Parts are consecutive fragments of one answer, so they are joined
+        // without a separator. A "\n" here used to split words and break JSON.
         $text = collect($response->json('candidates.0.content.parts', []))
+            ->reject(fn (mixed $part): bool => is_array($part) && ($part['thought'] ?? false) === true)
             ->pluck('text')
-            ->filter(fn (mixed $part): bool => is_string($part) && trim($part) !== '')
-            ->implode("\n");
+            ->filter(fn (mixed $part): bool => is_string($part) && $part !== '')
+            ->implode('');
 
         if ($text === '') {
             throw new AiProviderException('Gemini повернув порожню відповідь.');
         }
 
         return trim($text);
+    }
+
+    /**
+     * Structured output: Gemini is asked to follow the JSON schema.
+     *
+     * @return array<string, mixed>
+     */
+    protected function generationConfig(): array
+    {
+        return [
+            'maxOutputTokens' => 1000,
+            'temperature' => 0.2,
+            'responseMimeType' => 'application/json',
+            'responseJsonSchema' => AiRecommendationSchema::definition(),
+        ];
     }
 }
